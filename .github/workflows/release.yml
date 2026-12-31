@@ -72,6 +72,7 @@ jobs:
           echo '{"appId":"id.kngen.sticker","appName":"Sticker Layout","webDir":"www"}' > capacitor.config.json
           npx cap add android
           for d in android/app/src/main/res/mipmap-*; do
+            [ "$(basename "$d")" = "mipmap-anydpi-v26" ] && continue
             [ -d "$d" ] && cp www/logo-stiker.png "$d/ic_launcher.png" && cp www/logo-stiker.png "$d/ic_launcher_round.png" && cp www/logo-stiker.png "$d/ic_launcher_foreground.png"
           done
           G=android/app/build.gradle
