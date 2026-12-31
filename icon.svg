@@ -1,4 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="96" fill="#2563eb"/>
-  <text x="256" y="360" font-size="300" text-anchor="middle" font-family="system-ui, 'Segoe UI', Arial, sans-serif">🏷️</text>
+  <g fill="#fff">
+    <rect x="112" y="112" width="132" height="132" rx="16"/>
+    <rect x="268" y="112" width="132" height="132" rx="16"/>
+    <rect x="112" y="268" width="132" height="132" rx="16"/>
+    <rect x="268" y="268" width="132" height="132" rx="16"/>
+  </g>
 </svg>
