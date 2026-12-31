@@ -1,4 +1,4 @@
-const APP_VERSION='1.9.2', KEY='sticker-cfg', MAXQ=5000;
+const APP_VERSION='1.9.3', KEY='sticker-cfg', MAXQ=5000;
 const PAPER={A4:[210,297],A3:[297,420],A5:[148,210],Letter:[215.9,279.4],Legal:[215.9,355.6],F4:[215.9,330.2]};
 const IDS=['paperSize','paperW','paperH','orientation','stickerW','stickerH','gapX','gapY','mTop','mBottom','mLeft','mRight','center','drawBorder','fitMode','textMode','labels','quantity','filename','startAt','numStart','numPad','color','bg','font','scale','radius','marks','inset','offX','offY','cut','rot','nomor','unit'];
 const $=id=>document.getElementById(id);
