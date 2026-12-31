@@ -83,13 +83,87 @@ button:active{transform:none;filter:brightness(.92)}
 #detail td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}
 #detail td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:10px}
 #copyDetail{width:100%;margin-top:10px}
+.hint{display:block;margin-top:3px;font-size:11.5px;line-height:1.35;color:var(--mut);grid-column:1/-1}
 @media(max-width:899px){
-  html{scroll-padding:50vh 0 90px}
-  .app{display:flex;flex-direction:column}
-  .preview{position:sticky;top:0;z-index:4;padding:8px}
-  canvas{margin:8px auto}
-  #detail[open]{max-height:25vh;overflow:auto}
-  .app:has(.settings :is(input[type=number],input[type=text],textarea):focus) :is(.stats,#detail,.pager,.bar){display:none}
+  html{scroll-padding:40vh 0 88px;overflow-x:clip}
+  body{overflow-x:clip}
+  .app{display:flex;flex-direction:column;gap:8px;padding:8px 8px calc(84px + env(safe-area-inset-bottom))}
+  .settings{gap:8px}
+  .card,details{padding:10px 12px}
+  .preview{position:sticky;top:0;z-index:4;padding:8px;max-height:36vh;overflow:auto}
+  canvas{margin:6px auto;max-height:20vh;width:auto!important}
+  #detail[open]{max-height:18vh;overflow:auto}
+  .bar{padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:8px}
+  .app:has(.settings :is(input[type=number],input[type=text],textarea):focus) :is(.stats,#detail,.pager){display:none}
+}
+
+/* === 5 Mobile UI Styles === */
+html[data-style]{transition:background .25s ease,color .25s ease}
+html[data-style="1"]{--bg:#f8fafc;--card:#ffffff;--tx:#0f172a;--mut:#64748b;--line:#e2e8f0;--pri:#2563eb;--soft:#eff6ff}
+html[data-style="2"]{--bg:#09090b;--card:#18181b;--tx:#f4f4f5;--mut:#a1a1aa;--line:#27272a;--pri:#6366f1;--soft:#27272a}
+html[data-style="3"]{--bg:#faf8f5;--card:#ffffff;--tx:#1c1917;--mut:#78716c;--line:#e7e5e4;--pri:#ea580c;--soft:#fff7ed}
+html[data-style="4"]{--bg:#f1f5f9;--card:rgba(255,255,255,.82);--tx:#0f172a;--mut:#475569;--line:#cbd5e1;--pri:#0d9488;--soft:#f0fdfa}
+html[data-style="5"]{--bg:#ffffff;--card:#f4f4f5;--tx:#111111;--mut:#52525b;--line:#d4d4d8;--pri:#10b981;--soft:#ecfdf5}
+@keyframes sFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sPop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes sSlide{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+@media(max-width:899px){
+  html[data-style="1"] .settings details[open]{animation:sFadeUp .22s ease}
+  html[data-style="2"] .preview{backdrop-filter:blur(10px);border-radius:16px}
+  html[data-style="2"] .settings details[open]{animation:sFadeUp .28s cubic-bezier(.2,.8,.2,1)}
+  html[data-style="3"] .settings details[open]{animation:sSlide .22s ease}
+  html[data-style="4"] .card,html[data-style="4"] details{backdrop-filter:blur(8px);animation:sPop .2s ease}
+  html[data-style="5"] .settings{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  html[data-style="5"] .settings details[open],html[data-style="5"] #reset{grid-column:1/-1;animation:sFadeUp .18s ease}
+  html[data-style="5"] .bar button:active{transform:scale(.96)}
+}
+/* v181 */
+.row{align-items:start}.row>label{min-width:0}
+.chk{flex-wrap:wrap}.chk .hint{flex-basis:100%;margin:0 0 0 30px}
+.bar .hint,.row>.hint{display:none}
+@media(max-width:899px){
+  .preview{display:flex;flex-direction:column;gap:6px;max-height:none;overflow:visible;backdrop-filter:none!important;animation:none!important}
+  .stats div{padding:4px;font-size:11px}.stats b{font-size:16px}
+  canvas{max-height:22vh;width:auto!important;height:auto!important;align-self:center;margin:2px auto}
+  #detail{order:5;margin:0;padding:6px 10px}
+  #detail[open]{max-height:18vh;overflow:auto}
+}
+/* 1 Soft Slate */
+html[data-style="1"] :is(.card,details){border:0;border-radius:20px;box-shadow:0 8px 24px #0f172a14}
+html[data-style="1"] :is(input,select,textarea){background:var(--soft);border-color:transparent;border-radius:12px}
+html[data-style="1"] button{border:0;border-radius:99px}
+html[data-style="1"] :is(.primary,.success){background:linear-gradient(135deg,var(--pri),#7c3aed)}
+/* 2 OLED Neon */
+html[data-style="2"]{--bg:#000;--card:#0b0b12;color-scheme:dark}
+html[data-style="2"] :is(.card,details){border-color:#6366f166;box-shadow:0 0 18px #6366f133}
+html[data-style="2"] :is(summary,h1,.stats b){color:#a5b4fc;text-shadow:0 0 10px #6366f1}
+html[data-style="2"] :is(.primary,.success){box-shadow:0 0 16px var(--pri)}
+/* 3 Warm Paper */
+html[data-style="3"] :is(h1,summary,.stats b){font-family:Georgia,serif}
+html[data-style="3"] h1{font-size:24px;font-style:italic}
+html[data-style="3"] :is(.card,details){border-radius:4px;border-left:6px solid var(--pri);box-shadow:3px 3px 0 #e7e5e4}
+html[data-style="3"] :is(input,select,textarea){border-width:0 0 2px;border-radius:0;background:var(--soft)}
+/* 4 Glass */
+html[data-style="4"] body{background:linear-gradient(135deg,#99f6e4,#bfdbfe 50%,#e9d5ff) fixed}
+html[data-style="4"] :is(.card,details){background:#ffffff99;border:1px solid #fff;border-radius:22px;box-shadow:0 8px 32px #0f766e26}
+html[data-style="4"] .preview{background:#ffffffe6}
+html[data-style="4"] :is(input,select,textarea){background:#ffffffb3;border-radius:14px}
+/* 5 Bento */
+html[data-style="5"] .settings{display:flex}
+html[data-style="5"] :is(.card,details){border:2px solid #111;border-radius:18px;box-shadow:4px 4px 0 #111}
+html[data-style="5"] .settings details:nth-of-type(1){background:#d1fae5}
+html[data-style="5"] .settings details:nth-of-type(2){background:#fef08a}
+html[data-style="5"] .settings details:nth-of-type(3){background:#fbcfe8}
+html[data-style="5"] .settings details:nth-of-type(4){background:#bfdbfe}
+html[data-style="5"] .settings details:nth-of-type(n+5){background:#e9d5ff}
+html[data-style="5"] :is(input,select,textarea,button){border:2px solid #111}
+html[data-style="5"] .stats{grid-template-columns:2fr 1fr 1fr}
+html[data-style="5"] .stats div{background:#111;color:#fff}
+html[data-style="5"] .stats b{color:#6ee7b7}
+/* v181-desktop */
+@media(min-width:900px){
+  .preview{max-height:calc(100vh - 40px);overflow:auto}
+  #detail[open]{max-height:30vh;overflow:auto}
 }
 [hidden]{display:none!important}
 </style>
@@ -107,7 +181,7 @@ button:active{transform:none;filter:brightness(.92)}
 
   <div class="settings">
     <details open>
-      <summary>Kertas</summary>
+      <summary>Kertas</summary><small class="hint">Ukuran kertas & orientasi.</small>
       <label>Preset
         <select id="paperSize">
           <option value="A4">A4 (210 × 297)</option>
@@ -118,94 +192,94 @@ button:active{transform:none;filter:brightness(.92)}
           <option value="F4">F4/Folio (215.9 × 330.2)</option>
           <option value="Custom">Custom</option>
         </select>
-      </label>
+      <small class="hint">Preset standar; ubah ukuran jadi Custom.</small></label>
       <div class="row">
-        <label>Lebar (mm)<input type="number" inputmode="decimal" id="paperW" value="210" min="10" max="2000" step="0.1"></label>
-        <label>Tinggi (mm)<input type="number" inputmode="decimal" id="paperH" value="297" min="10" max="2000" step="0.1"></label>
+        <label>Lebar (mm)<input type="number" inputmode="decimal" id="paperW" value="210" min="10" max="2000" step="0.1"><small class="hint">Lebar kertas awal.</small></label>
+        <label>Tinggi (mm)<input type="number" inputmode="decimal" id="paperH" value="297" min="10" max="2000" step="0.1"><small class="hint">Tinggi kertas awal.</small></label>
       </div>
       <label>Orientasi
         <select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
-      </label>
+      <small class="hint">Tukar lebar/tinggi saat render.</small></label>
     </details>
 
     <details open>
-      <summary>Ukuran stiker</summary>
+      <summary>Ukuran stiker</summary><small class="hint">Dimensi, jarak, margin, dan garis potong.</small>
       <div class="row">
-        <label>Lebar (mm)<input type="number" inputmode="decimal" id="stickerW" value="50" min="1" step="0.1"></label>
-        <label>Tinggi (mm)<input type="number" inputmode="decimal" id="stickerH" value="30" min="1" step="0.1"></label>
-        <label>Jarak X<input type="number" inputmode="decimal" id="gapX" value="2" min="0" step="0.1"></label>
-        <label>Jarak Y<input type="number" inputmode="decimal" id="gapY" value="2" min="0" step="0.1"></label>
-        <label>Margin atas<input type="number" inputmode="decimal" id="mTop" value="10" min="0" step="0.1"></label>
-        <label>Margin bawah<input type="number" inputmode="decimal" id="mBottom" value="10" min="0" step="0.1"></label>
-        <label>Margin kiri<input type="number" inputmode="decimal" id="mLeft" value="10" min="0" step="0.1"></label>
-        <label>Margin kanan<input type="number" inputmode="decimal" id="mRight" value="10" min="0" step="0.1"></label>
+        <label>Lebar (mm)<input type="number" inputmode="decimal" id="stickerW" value="50" min="1" step="0.1"><small class="hint">Lebar stiker.</small></label>
+        <label>Tinggi (mm)<input type="number" inputmode="decimal" id="stickerH" value="30" min="1" step="0.1"><small class="hint">Tinggi stiker.</small></label>
+        <label>Jarak X<input type="number" inputmode="decimal" id="gapX" value="2" min="0" step="0.1"><small class="hint">Jarak horizontal antar stiker.</small></label>
+        <label>Jarak Y<input type="number" inputmode="decimal" id="gapY" value="2" min="0" step="0.1"><small class="hint">Jarak vertikal antar stiker.</small></label>
+        <label>Margin atas<input type="number" inputmode="decimal" id="mTop" value="10" min="0" step="0.1"><small class="hint">Margin atas.</small></label>
+        <label>Margin bawah<input type="number" inputmode="decimal" id="mBottom" value="10" min="0" step="0.1"><small class="hint">Margin bawah.</small></label>
+        <label>Margin kiri<input type="number" inputmode="decimal" id="mLeft" value="10" min="0" step="0.1"><small class="hint">Margin kiri.</small></label>
+        <label>Margin kanan<input type="number" inputmode="decimal" id="mRight" value="10" min="0" step="0.1"><small class="hint">Margin kanan.</small></label>
       </div>
-      <label class="chk"><input type="checkbox" id="center" checked>Posisikan grid di tengah</label>
-      <label class="chk"><input type="checkbox" id="drawBorder" checked>Garis potong</label>
+      <label class="chk"><input type="checkbox" id="center" checked>Posisikan grid di tengah<small class="hint">Ratakan grid ke tengah margin.</small></label>
+      <label class="chk"><input type="checkbox" id="drawBorder" checked>Garis potong<small class="hint">Gambar garis tepi stiker.</small></label>
     </details>
 
     <details open>
-      <summary>Gambar (opsional)</summary>
+      <summary>Gambar (opsional)</summary><small class="hint">Multi-gambar (IndexedDB); jumlah menentukan total stiker.</small>
       <label class="drop" id="drop">Ketuk atau seret gambar ke sini<input type="file" id="imageInput" accept="image/*" multiple></label>
       <div id="imageList"></div>
       <button id="clearImg" hidden>Hapus semua gambar</button>
       <div class="row">
         <label>Mode gambar
           <select id="fitMode"><option value="contain">Contain</option><option value="cover">Cover</option><option value="stretch">Stretch</option></select>
-        </label>
+        <small class="hint">Cara gambar mengisi kotak.</small></label>
         <label>Teks pada gambar
           <select id="textMode"><option value="below">Di bawah</option><option value="overlay">Overlay</option><option value="none">Tanpa teks</option></select>
-        </label>
+        <small class="hint">Posisi label terhadap gambar.</small></label>
       </div>
     </details>
 
     <details open>
-      <summary>Teks & output</summary>
+      <summary>Teks & output</summary><small class="hint">Label, nomor {n}, gaya, offset, dan PDF.</small>
       <label>Teks stiker (pisah koma/enter)
         <textarea id="labels" rows="3">Stiker 1, Stiker 2, Stiker 3, Stiker 4</textarea>
-      </label>
+      <small class="hint">Teks berulang (koma/baris baru).</small></label>
       <div class="row">
-        <label>Nomor awal {n}<input type="number" id="numStart" value="1" min="0"></label>
-        <label>Digit nomor<input type="number" id="numPad" value="3" min="1" max="8"></label>
-        <label>Warna teks<input type="color" id="color" value="#111111"></label>
-        <label>Warna latar<input type="color" id="bg" value="#ffffff"></label>
-        <label>Font<select id="font"><option value="system-ui,sans-serif">Sans</option><option value="Georgia,serif">Serif</option><option value="monospace">Mono</option><option value="cursive">Cursive</option></select></label>
-        <label>Skala teks<input type="range" id="scale" value="1" min="0.5" max="1.5" step="0.1"></label>
-        <label>Sudut bulat (mm)<input type="number" id="radius" value="0" min="0" step="0.5"></label>
-        <label>Mulai dari slot ke<input type="number" id="startAt" value="1" min="1"></label>
+        <label>Nomor awal {n}<input type="number" id="numStart" value="1" min="0"><small class="hint">Angka awal {n}.</small></label>
+        <label>Digit nomor<input type="number" id="numPad" value="3" min="1" max="8"><small class="hint">Jumlah digit {n}.</small></label>
+        <label>Warna teks<input type="color" id="color" value="#111111"><small class="hint">Warna teks label.</small></label>
+        <label>Warna latar<input type="color" id="bg" value="#ffffff"><small class="hint">Warna latar stiker.</small></label>
+        <label>Font<select id="font"><option value="system-ui,sans-serif">Sans</option><option value="Georgia,serif">Serif</option><option value="monospace">Mono</option><option value="cursive">Cursive</option></select><small class="hint">Font label.</small></label>
+        <label>Skala teks<input type="range" id="scale" value="1" min="0.5" max="1.5" step="0.1"><small class="hint">Skala ukuran teks.</small></label>
+        <label>Sudut bulat (mm)<input type="number" id="radius" value="0" min="0" step="0.5"><small class="hint">Radius sudut stiker.</small></label>
+        <label>Mulai dari slot ke<input type="number" id="startAt" value="1" min="1"><small class="hint">Mulai dari slot ke-N.</small></label>
       </div>
-      <label class="chk"><input type="checkbox" id="marks">Tanda potong di margin</label>
+      <label class="chk"><input type="checkbox" id="marks">Tanda potong di margin<small class="hint">Tanda potong di luar grid.</small></label>
       <small>Tulis {n} di teks untuk nomor otomatis, contoh: ABS-{n}</small>
-      <label>Jumlah stiker<input type="number" inputmode="numeric" id="quantity" value="12" min="1" max="5000"></label>
-      <button id="fill">Isi penuh 1 halaman</button>
-      <label>Jarak isi dari tepi (mm)<input type="number" id="inset" value="0" min="0" step="0.5"></label>
+      <label>Jumlah stiker<input type="number" inputmode="numeric" id="quantity" value="12" min="1" max="5000"><small class="hint">Total stiker (terkunci jika ada gambar).</small></label>
+      <button id="fill">Isi penuh 1 halaman</button><small class="hint">Isi sisa slot halaman ini.</small>
+      <label>Jarak isi dari tepi (mm)<input type="number" id="inset" value="0" min="0" step="0.5"><small class="hint">Jarak isi dari tepi stiker.</small></label>
       <div class="row">
-        <label>Geser cetak X (mm)<input type="number" id="offX" value="0" step="0.1"></label>
-        <label>Geser cetak Y (mm)<input type="number" id="offY" value="0" step="0.1"></label>
+        <label>Geser cetak X (mm)<input type="number" id="offX" value="0" step="0.1"><small class="hint">Geser cetak horizontal.</small></label>
+        <label>Geser cetak Y (mm)<input type="number" id="offY" value="0" step="0.1"><small class="hint">Geser cetak vertikal.</small></label>
       </div>
-      <label>Warna garis potong<input type="color" id="cut" value="#000000"></label>
-      <label class="chk"><input type="checkbox" id="rot">Putar gambar 90°</label>
-      <label class="chk"><input type="checkbox" id="nomor">Nomor halaman di PDF</label>
-      <button id="auto">Layout otomatis</button>
-      <button id="genap">Genapkan halaman</button>
-      <label>Nama file PDF<input type="text" id="filename" placeholder="otomatis"></label>
+      <label>Warna garis potong<input type="color" id="cut" value="#000000"><small class="hint">Warna garis potong.</small></label>
+      <label class="chk"><input type="checkbox" id="rot">Putar gambar 90°<small class="hint">Putar gambar 90°.</small></label>
+      <label class="chk"><input type="checkbox" id="nomor">Nomor halaman di PDF<small class="hint">Nomor halaman di PDF.</small></label>
+      <button id="auto">Layout otomatis</button><small class="hint">Cari orientasi & ukuran termuat.</small>
+      <button id="genap">Genapkan halaman</button><small class="hint">Genapkan halaman terakhir.</small>
+      <label>Nama file PDF<input type="text" id="filename" placeholder="otomatis"><small class="hint">Nama PDF (kosong = otomatis).</small></label>
     </details>
     <details>
-      <summary>Preset</summary>
-      <label>Preset tersimpan<select id="preset"></select></label>
+      <summary>Preset</summary><small class="hint">Simpan, hapus, backup, dan restore JSON.</small>
+      <label>Preset tersimpan<select id="preset"></select><small class="hint">Pilih preset tersimpan.</small></label>
       <div class="row" style="margin-top:10px">
-        <button id="savePreset">Simpan</button>
-        <button id="delPreset">Hapus</button><button id="backup">Backup</button><button id="restoreBtn">Restore</button><input type="file" id="restoreFile" accept=".json" hidden>
+        <button id="savePreset">Simpan</button><small class="hint">Simpan setelan ke preset.</small>
+        <button id="delPreset">Hapus</button><small class="hint">Hapus preset terpilih.</small><button id="backup">Backup</button><small class="hint">Ekspor preset JSON.</small><button id="restoreBtn">Restore</button><small class="hint">Impor preset JSON.</small><input type="file" id="restoreFile" accept=".json" hidden>
       </div>
     </details>
     <details>
-      <summary>Pengaturan aplikasi</summary>
-      <label>Judul<input type="text" id="appTitle" placeholder="Sticker Layout"></label>
-      <label>Warna utama<input type="color" id="accent" value="#2563eb"></label>
-      <label>Satuan<select id="unit"><option value="mm">mm</option><option value="cm">cm</option><option value="in">inci</option></select></label>
-      <label>Ganti teks (satu per baris: lama=baru)<textarea id="texts" rows="4" placeholder="Kertas=Paper"></textarea></label>
+      <summary>Pengaturan aplikasi</summary><small class="hint">Judul, aksen, satuan, dan ganti teks.</small>
+      <label>Judul<input type="text" id="appTitle" placeholder="Sticker Layout"><small class="hint">Judul aplikasi.</small></label>
+      <label>Warna utama<input type="color" id="accent" value="#2563eb"><small class="hint">Warna tema utama.</small></label>
+      <label>Gaya UI Mobile<select id="uiStyle"><option value="">Default</option><option value="1">1. Soft Slate (Slide/Fade)</option><option value="2">2. OLED Dark Studio (Blur)</option><option value="3">3. Warm Minimal (Slide)</option><option value="4">4. Glass Nordic (Pop)</option><option value="5">5. Bento Grid (Monochrome)</option></select></label><label>Satuan<select id="unit"><option value="mm">mm</option><option value="cm">cm</option><option value="in">inci</option></select><small class="hint">Satuan panjang tampilan.</small></label>
+      <label>Ganti teks (satu per baris: lama=baru)<textarea id="texts" rows="4" placeholder="Kertas=Paper"></textarea><small class="hint">Ganti teks UI (lama=baru).</small></label>
     </details>
-    <button id="reset">Reset pengaturan</button>
+    <button id="reset">Reset pengaturan</button><small class="hint">Reset semua setelan.</small>
   </div>
 
   <section class="card preview">
@@ -218,7 +292,7 @@ button:active{transform:none;filter:brightness(.92)}
     <details id="detail">
       <summary>Rincian ukuran</summary>
       <div id="detailBody"></div>
-      <button id="copyDetail">Salin rincian</button>
+      <button id="copyDetail">Salin rincian</button><small class="hint">Salin rincian ukuran.</small>
     </details>
     <canvas id="preview"></canvas>
     <div class="pager">
@@ -226,13 +300,13 @@ button:active{transform:none;filter:brightness(.92)}
       <span id="pageInfo"></span>
       <button id="next" aria-label="Berikutnya">›</button>
     </div>
-    <div class="bar"><button id="png">PNG</button><button class="success" id="export">Export PDF</button></div>
+    <div class="bar"><button id="png">PNG</button><small class="hint">Ekspor halaman aktif ke PNG.</small><button class="success" id="export">Export PDF</button><small class="hint">Buat & simpan/unduh PDF.</small></div>
   </section>
 </main>
 <div id="toast" role="status"></div>
 
 <script>
-const APP_VERSION='1.8.0', KEY='sticker-cfg', MAXQ=5000;
+const APP_VERSION='1.8.1', KEY='sticker-cfg', MAXQ=5000;
 const PAPER={A4:[210,297],A3:[297,420],A5:[148,210],Letter:[215.9,279.4],Legal:[215.9,355.6],F4:[215.9,330.2]};
 const IDS=['paperSize','paperW','paperH','orientation','stickerW','stickerH','gapX','gapY','mTop','mBottom','mLeft','mRight','center','drawBorder','fitMode','textMode','labels','quantity','filename','startAt','numStart','numPad','color','bg','font','scale','radius','marks','inset','offX','offY','cut','rot','nomor','unit'];
 const $=id=>document.getElementById(id);
@@ -717,6 +791,13 @@ $('theme').onchange=e=>setTheme(e.target.value);
 let saved='';
 try{saved=localStorage.getItem('sticker-theme')||''}catch(e){}
 setTheme(saved);
+function setUiStyle(v){
+  if(['1','2','3','4','5'].includes(v))document.documentElement.dataset.style=v;
+  else delete document.documentElement.dataset.style;
+  if($('uiStyle'))$('uiStyle').value=v;
+  try{localStorage.setItem('sticker-style',v)}catch(e){}
+}
+if($('uiStyle')){$('uiStyle').onchange=e=>setUiStyle(e.target.value);setUiStyle((()=>{try{return localStorage.getItem('sticker-style')||''}catch(e){return ''}})());}
 ['prev','next'].forEach(id=>$(id).addEventListener('click',()=>{
   const cv=$('preview');
   cv.classList.remove('flip');
@@ -833,7 +914,7 @@ function terapkan(){
   const judul=$('appTitle').value.trim()||'Sticker Layout';
   document.querySelector('h1').textContent=judul;
   document.title=judul;
-  document.documentElement.style.setProperty('--pri',$('accent').value);
+  if($('accent').value!=='#2563eb')document.documentElement.style.setProperty('--pri',$('accent').value);else document.documentElement.style.removeProperty('--pri');
   document.querySelector('meta[name=theme-color]').content=$('accent').value;
 }
 function labelSatuan(){$('unit').dataset.lama=$('unit').value;terapkan()}
