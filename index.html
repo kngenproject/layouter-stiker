@@ -77,6 +77,12 @@ button{border:1px solid var(--line)}
 canvas{box-shadow:0 0 0 1px var(--line)}
 button:not(:disabled):hover{filter:brightness(.96)}
 button:active{transform:none;filter:brightness(.92)}
+#detail{margin-top:10px;padding:12px}
+#detail h3{margin:12px 0 4px;font-size:13px}
+#detail table{width:100%;border-collapse:collapse;font-size:13px}
+#detail td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}
+#detail td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:10px}
+#copyDetail{width:100%;margin-top:10px}
 </style>
 </head>
 <body>
@@ -183,6 +189,11 @@ button:active{transform:none;filter:brightness(.92)}
       <div><b id="sPages">-</b>halaman</div>
     </div>
     <div id="warn"></div>
+    <details id="detail" open>
+      <summary>Rincian ukuran</summary>
+      <div id="detailBody"></div>
+      <button id="copyDetail">Salin rincian</button>
+    </details>
     <canvas id="preview"></canvas>
     <div class="pager">
       <button id="prev" aria-label="Sebelumnya">‹</button>
@@ -195,7 +206,7 @@ button:active{transform:none;filter:brightness(.92)}
 <div id="toast" role="status"></div>
 
 <script>
-const APP_VERSION='1.4.0', KEY='sticker-cfg', MAXQ=5000;
+const APP_VERSION='1.6.0', KEY='sticker-cfg', MAXQ=5000;
 const PAPER={A4:[210,297],A3:[297,420],A5:[148,210],Letter:[215.9,279.4],Legal:[215.9,355.6],F4:[215.9,330.2]};
 const IDS=['paperSize','paperW','paperH','orientation','stickerW','stickerH','gapX','gapY','mTop','mBottom','mLeft','mRight','center','drawBorder','fitMode','textMode','labels','quantity','filename','startAt','numStart','numPad','color','bg','font','scale','radius','marks'];
 const $=id=>document.getElementById(id);
@@ -311,6 +322,67 @@ function drawSticker(ctx,x,y,w,h,i,c,px){
   }
   ctx.restore();
 }
+let detailText='';
+function showDetail(c,l){
+  $('detail').hidden=!!l.error;
+  detailText='';
+  if(l.error)return;
+  const f=v=>String(Math.round(v*100)/100);
+  const mm=v=>f(v)+' mm';
+  const size=(w,h)=>`${f(w)} × ${f(h)} mm`;
+  const gw=l.cols*c.stickerW+(l.cols-1)*c.gapX, gh=l.rows*c.stickerH+(l.rows-1)*c.gapY;
+  const aw=c.paperW-c.mLeft-c.mRight, ah=c.paperH-c.mTop-c.mBottom;
+  const slots=l.pages*l.per;
+  const count=(w,h)=>Math.max(0,Math.floor((aw+c.gapX)/(w+c.gapX)+1e-6))*Math.max(0,Math.floor((ah+c.gapY)/(h+c.gapY)+1e-6));
+  const list=(n,start,step)=>Array.from({length:n},(_,i)=>f(start+i*step)).join(', ');
+  const sections=[
+    ['Kertas',[
+      ['Ukuran kertas',size(c.paperW,c.paperH)],
+      ['Area dalam margin',size(aw,ah)]]],
+    ['Stiker dan grid',[
+      ['Ukuran stiker',size(c.stickerW,c.stickerH)],
+      ['Jarak antar stiker (X, Y)',size(c.gapX,c.gapY)],
+      ['Jarak awal ke awal (X, Y)',size(c.stickerW+c.gapX,c.stickerH+c.gapY)],
+      ['Ukuran seluruh grid',size(gw,gh)],
+      ['Sisa ruang dalam margin',size(Math.max(0,aw-gw),Math.max(0,ah-gh))]]],
+    ['Margin hasil (tepi kertas ke grid)',[
+      ['Kiri',mm(l.x)],
+      ['Kanan',mm(c.paperW-l.x-gw)],
+      ['Atas',mm(l.y)],
+      ['Bawah',mm(c.paperH-l.y-gh)]]],
+    ['Posisi garis awal (mm)',[
+      ['X tiap kolom',list(l.cols,l.x,c.stickerW+c.gapX)],
+      ['Y tiap baris',list(l.rows,l.y,c.stickerH+c.gapY)]]],
+    ['Produksi',[
+      ['Total lembar',String(l.pages)],
+      ['Slot dilewati di awal',String(l.skip)],
+      ['Slot kosong di akhir',String(slots-l.skip-c.qty)],
+      ['Luas kertas terpakai stiker',f(c.qty*c.stickerW*c.stickerH/(l.pages*c.paperW*c.paperH)*100)+'%']]],
+    ['Saran layout',[
+      ['Stiker diputar 90°',`${count(c.stickerH,c.stickerW)} per lembar (sekarang ${l.per})`],
+      ['Lebar maks. untuk '+l.cols+' kolom',mm(Math.floor((aw-(l.cols-1)*c.gapX)/l.cols*100)/100)],
+      ['Tinggi maks. untuk '+l.rows+' baris',mm(Math.floor((ah-(l.rows-1)*c.gapY)/l.rows*100)/100)],
+      ['Kurang lebar untuk +1 kolom',mm(Math.max(0,c.stickerW+c.gapX-(aw-gw)))],
+      ['Kurang tinggi untuk +1 baris',mm(Math.max(0,c.stickerH+c.gapY-(ah-gh)))]]]
+  ];
+  const body=$('detailBody');
+  body.textContent='';
+  for(const [title,rows] of sections){
+    const h=document.createElement('h3'), t=document.createElement('table');
+    h.textContent=title;
+    detailText+=`\n${title}\n`;
+    for(const [k,v] of rows){
+      const tr=t.insertRow();
+      tr.insertCell().textContent=k;
+      tr.insertCell().textContent=v;
+      detailText+=`${k}: ${v}\n`;
+    }
+    body.append(h,t);
+  }
+  const note=document.createElement('small');
+  note.textContent='Cetak dengan skala 100% (Actual size) agar ukuran sesuai.';
+  body.append(note);
+}
 function render(){
   const c=getCfg(), l=layout(c), cv=$('preview');
   $('warn').style.display=l.error?'block':'none';
@@ -324,6 +396,7 @@ function render(){
   $('pageInfo').textContent=l.error?'':`Halaman ${page+1} / ${l.pages}`;
   $('prev').disabled=page<=0;
   $('next').disabled=page>=l.pages-1;
+  showDetail(c,l);
   cv.hidden=!!l.error;
   if(l.error)return;
   const maxW=Math.max(100,cv.parentElement.clientWidth-30);
@@ -411,6 +484,16 @@ function fileName(){
   if(!n)n=`stickers-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
   return /\.pdf$/i.test(n)?n:n+'.pdf';
 }
+const isNative=()=>!!window.Capacitor?.isNativePlatform?.();
+async function saveNative(name,data){
+  try{
+    const {Filesystem,Share}=window.Capacitor.Plugins;
+    const {uri}=await Filesystem.writeFile({path:name,data,directory:'CACHE'});
+    await Share.share({title:name,files:[uri]});
+  }catch(e){
+    if(!/cancel/i.test(e.message))toast('Gagal menyimpan: '+e.message,'err');
+  }
+}
 async function exportPDF(){
   const c=getCfg(), l=layout(c), btn=$('export');
   if(l.error)return toast(l.error,'err');
@@ -456,6 +539,7 @@ async function exportPDF(){
       }
     }
     const name=fileName();
+    if(isNative())return await saveNative(name,doc.output('datauristring').split(',')[1]);
     if(serverOn){
       try{
         const b64=doc.output('datauristring').split(',')[1];
@@ -525,6 +609,12 @@ function exportPNG(){
   }
   cv.toBlob(b=>{
     if(!b)return toast('Gagal membuat PNG','err');
+    if(isNative()){
+      const r=new FileReader();
+      r.onload=()=>saveNative(fileName().replace(/\.pdf$/i,`-hal${page+1}.png`),r.result.split(',')[1]);
+      r.readAsDataURL(b);
+      return;
+    }
     const a=document.createElement('a');
     a.href=URL.createObjectURL(b);
     a.download=fileName().replace(/\.pdf$/i,`-hal${page+1}.png`);
@@ -588,6 +678,11 @@ setTheme(saved);
   void cv.offsetWidth;
   cv.classList.add('flip');
 }));
+
+$('copyDetail').onclick=async()=>{
+  try{await navigator.clipboard.writeText(detailText.trim());toast('Rincian disalin','ok')}
+  catch(e){toast('Gagal menyalin','err')}
+};
 
 restore();
 IDS.forEach(id=>{
