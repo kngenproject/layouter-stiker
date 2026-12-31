@@ -1,6 +1,6 @@
-const CACHE = 'sticker-v9';
+const CACHE = 'sticker-v10';
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-const ASSETS = ['./', './index.html', './manifest.json', './logo-stiker.png'];
+const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.json', './logo-stiker.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(

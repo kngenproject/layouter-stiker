@@ -46,10 +46,10 @@ jobs:
         if: steps.v.outputs.new == 'true'
         run: |
           mkdir -p build/www
-          cp index.html manifest.json sw.js version.json logo-stiker.png build/www/
+          cp index.html style.css app.js manifest.json sw.js version.json logo-stiker.png build/www/
           URL=https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
           curl -fsSL "$URL" -o build/www/jspdf.umd.min.js
-          sed -i "s#$URL#jspdf.umd.min.js#" build/www/index.html
+          sed -i "s#$URL#jspdf.umd.min.js#" build/www/index.html build/www/app.js
 
       - name: Pulihkan keystore
         if: steps.v.outputs.new == 'true'
