@@ -108,6 +108,13 @@
     *{animation-duration:0.01ms !important;transition-duration:0.01ms !important}
   }
 </style>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sticker">
+<meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
 <div class="app">
@@ -563,6 +570,15 @@ async function exportPDF(){
 let resizeTimer;
 window.addEventListener('resize', ()=>{ clearTimeout(resizeTimer); resizeTimer=setTimeout(calculate, 200); });
 pingServer().then(()=>calculate());
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.log('SW registration skipped:', err.message);
+    });
+  });
+}
 </script>
 </body>
 </html>
