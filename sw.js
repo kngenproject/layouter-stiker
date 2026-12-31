@@ -1,44 +1,44 @@
-const CACHE = 'sticker-v2';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon.svg',
-  './apple-touch-icon.png',
-  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
-];
+const CACHE = 'sticker-v3';
+const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then(c => c.addAll(ASSETS).then(() => c.add(CDN).catch(() => {})))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('sticker-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
+async function handle(req, url) {
+  const cache = await caches.open(CACHE);
+  if (url.href === CDN) {
+    const hit = await cache.match(CDN);
+    if (hit) return hit;
+  }
+  try {
+    const res = await fetch(req);
+    if (res.ok) await cache.put(req, res.clone()).catch(() => {});
+    return res;
+  } catch (err) {
+    const hit = await cache.match(req) ||
+      (req.mode === 'navigate' ? await cache.match('./index.html') : null);
+    return hit || Response.error();
+  }
+}
+
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  // Never intercept server API
-  if (url.pathname === '/ping' || url.pathname === '/save') return;
-  e.respondWith(
-    caches.match(e.request).then(cached => {
-      if (cached) return cached;
-      return fetch(e.request).then(resp => {
-        if (resp && resp.ok) {
-          const clone = resp.clone();
-          caches.open(CACHE).then(c => c.put(e.request, clone)).catch(()=>{});
-        }
-        return resp;
-      }).catch(() => {
-        if (e.request.mode === 'navigate') return caches.match('./index.html');
-      });
-    })
-  );
+  if (/\/(ping|save|version\.json)$/.test(url.pathname)) return;
+  if (url.origin !== location.origin && url.href !== CDN) return;
+  e.respondWith(handle(e.request, url));
 });
