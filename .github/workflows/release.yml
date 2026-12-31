@@ -46,7 +46,7 @@ jobs:
         if: steps.v.outputs.new == 'true'
         run: |
           mkdir -p build/www
-          cp index.html manifest.json sw.js version.json icon.svg apple-touch-icon.png build/www/
+          cp index.html manifest.json sw.js version.json logo-stiker.png build/www/
           URL=https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
           curl -fsSL "$URL" -o build/www/jspdf.umd.min.js
           sed -i "s#$URL#jspdf.umd.min.js#" build/www/index.html
@@ -71,6 +71,9 @@ jobs:
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
           echo '{"appId":"id.kngen.sticker","appName":"Sticker Layout","webDir":"www"}' > capacitor.config.json
           npx cap add android
+          for d in android/app/src/main/res/mipmap-*; do
+            [ -d "$d" ] && cp www/logo-stiker.png "$d/ic_launcher.png" && cp www/logo-stiker.png "$d/ic_launcher_round.png" && cp www/logo-stiker.png "$d/ic_launcher_foreground.png"
+          done
           G=android/app/build.gradle
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" $G
           sed -i "s/versionName \"1.0\"/versionName \"${{ steps.v.outputs.ver }}\"/" $G
