@@ -1,4 +1,4 @@
-const CACHE = 'sticker-v1';
+const CACHE = 'sticker-v2';
 const ASSETS = [
   './',
   './index.html',
