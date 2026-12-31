@@ -83,6 +83,15 @@ button:active{transform:none;filter:brightness(.92)}
 #detail td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}
 #detail td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:10px}
 #copyDetail{width:100%;margin-top:10px}
+@media(max-width:899px){
+  html{scroll-padding:50vh 0 90px}
+  .app{display:flex;flex-direction:column}
+  .preview{position:sticky;top:0;z-index:4;padding:8px}
+  canvas{margin:8px auto}
+  #detail[open]{max-height:25vh;overflow:auto}
+  .app:has(.settings :is(input[type=number],input[type=text],textarea):focus) :is(.stats,#detail,.pager,.bar){display:none}
+}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -169,6 +178,16 @@ button:active{transform:none;filter:brightness(.92)}
       <small>Tulis {n} di teks untuk nomor otomatis, contoh: ABS-{n}</small>
       <label>Jumlah stiker<input type="number" inputmode="numeric" id="quantity" value="12" min="1" max="5000"></label>
       <button id="fill">Isi penuh 1 halaman</button>
+      <label>Jarak isi dari tepi (mm)<input type="number" id="inset" value="0" min="0" step="0.5"></label>
+      <div class="row">
+        <label>Geser cetak X (mm)<input type="number" id="offX" value="0" step="0.1"></label>
+        <label>Geser cetak Y (mm)<input type="number" id="offY" value="0" step="0.1"></label>
+      </div>
+      <label>Warna garis potong<input type="color" id="cut" value="#000000"></label>
+      <label class="chk"><input type="checkbox" id="rot">Putar gambar 90°</label>
+      <label class="chk"><input type="checkbox" id="nomor">Nomor halaman di PDF</label>
+      <button id="auto">Layout otomatis</button>
+      <button id="genap">Genapkan halaman</button>
       <label>Nama file PDF<input type="text" id="filename" placeholder="otomatis"></label>
     </details>
     <details>
@@ -176,7 +195,7 @@ button:active{transform:none;filter:brightness(.92)}
       <label>Preset tersimpan<select id="preset"></select></label>
       <div class="row" style="margin-top:10px">
         <button id="savePreset">Simpan</button>
-        <button id="delPreset">Hapus</button>
+        <button id="delPreset">Hapus</button><button id="backup">Backup</button><button id="restoreBtn">Restore</button><input type="file" id="restoreFile" accept=".json" hidden>
       </div>
     </details>
     <button id="reset">Reset pengaturan</button>
@@ -189,7 +208,7 @@ button:active{transform:none;filter:brightness(.92)}
       <div><b id="sPages">-</b>halaman</div>
     </div>
     <div id="warn"></div>
-    <details id="detail" open>
+    <details id="detail">
       <summary>Rincian ukuran</summary>
       <div id="detailBody"></div>
       <button id="copyDetail">Salin rincian</button>
@@ -206,9 +225,9 @@ button:active{transform:none;filter:brightness(.92)}
 <div id="toast" role="status"></div>
 
 <script>
-const APP_VERSION='1.6.0', KEY='sticker-cfg', MAXQ=5000;
+const APP_VERSION='1.7.0', KEY='sticker-cfg', MAXQ=5000;
 const PAPER={A4:[210,297],A3:[297,420],A5:[148,210],Letter:[215.9,279.4],Legal:[215.9,355.6],F4:[215.9,330.2]};
-const IDS=['paperSize','paperW','paperH','orientation','stickerW','stickerH','gapX','gapY','mTop','mBottom','mLeft','mRight','center','drawBorder','fitMode','textMode','labels','quantity','filename','startAt','numStart','numPad','color','bg','font','scale','radius','marks'];
+const IDS=['paperSize','paperW','paperH','orientation','stickerW','stickerH','gapX','gapY','mTop','mBottom','mLeft','mRight','center','drawBorder','fitMode','textMode','labels','quantity','filename','startAt','numStart','numPad','color','bg','font','scale','radius','marks','inset','offX','offY','cut','rot','nomor'];
 const $=id=>document.getElementById(id);
 let images=[], page=0, serverOn=false, toastTimer, frame;
 
@@ -238,6 +257,12 @@ function getCfg(){
   c.scale=num('scale')||1;
   c.radius=Math.max(0,Math.min(num('radius')||0,c.stickerW/2,c.stickerH/2));
   c.marks=$('marks').checked;
+  c.inset=Math.max(0,num('inset')||0);
+  c.offX=num('offX')||0;c.offY=num('offY')||0;
+  c.cut=$('cut').value;c.rot=$('rot').checked;c.nomor=$('nomor').checked;
+  c.seq=[];
+  images.forEach((m,j)=>{for(let n=0;n<m.qty&&c.seq.length<MAXQ;n++)c.seq.push(j)});
+  if(images.length)c.qty=c.seq.length;
   return c;
 }
 function layout(c){
@@ -258,7 +283,7 @@ function layout(c){
   return {cols,rows,per,x,y,skip,pages:Math.ceil((c.qty+skip)/per)};
 }
 function pos(c,l,i){
-  return [l.x+(i%l.cols)*(c.stickerW+c.gapX), l.y+Math.floor(i/l.cols)*(c.stickerH+c.gapY)];
+  return [c.offX+l.x+(i%l.cols)*(c.stickerW+c.gapX), c.offY+l.y+Math.floor(i/l.cols)*(c.stickerH+c.gapY)];
 }
 function fitText(ctx,text,size,max,font){
   ctx.font=`bold ${size}px ${font}`;
@@ -274,7 +299,8 @@ function roundPath(ctx,x,y,w,h,r){
   ctx.arcTo(x,y,x+w,y,r);
   ctx.closePath();
 }
-function cropMarks(c,l,line){
+function cropMarks(c,l,garis){
+  const line=(a,b,d,e)=>garis(a+c.offX,b+c.offY,d+c.offX,e+c.offY);
   const x1=l.x+l.cols*c.stickerW+(l.cols-1)*c.gapX;
   const y1=l.y+l.rows*c.stickerH+(l.rows-1)*c.gapY;
   for(let i=0;i<l.cols;i++){
@@ -288,21 +314,23 @@ function cropMarks(c,l,line){
 }
 /* dipakai preview DAN export, jadi hasilnya sama persis */
 function drawSticker(ctx,x,y,w,h,i,c,px){
-  const im=images.length?images[i%images.length]:null;
-  const label=c.labels.length?c.labels[i%c.labels.length].replace(/\{n\}/g,String(c.num+i).padStart(c.pad,'0')):'';
+  const im=images.length?images[c.seq[i]]:null;
+  const el=im&&(c.rot?putar(im):im.el);
+  const label=c.labels.length?c.labels[(images.length?c.seq[i]:i)%c.labels.length].replace(/\{n\}/g,String(c.num+i).padStart(c.pad,'0')):'';
   const show=label&&(!im||c.text!=='none');
   ctx.save();
   ctx.beginPath();roundPath(ctx,x,y,w,h,c.radius*px);ctx.clip();
   ctx.fillStyle=c.bg;ctx.fillRect(x,y,w,h);
+  const d=Math.min(c.inset*px,w/3,h/3);x+=d;y+=d;w-=2*d;h-=2*d;
   const textH=show&&im&&c.text==='below'?Math.min(h*.25,8*px):0;
   const ah=h-textH;
   if(im){
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,ah);ctx.clip();
-    if(c.fit==='stretch')ctx.drawImage(im.el,x,y,w,ah);
+    if(c.fit==='stretch')ctx.drawImage(el,x,y,w,ah);
     else{
-      const s=(c.fit==='cover'?Math.max:Math.min)(w/im.el.width,ah/im.el.height);
-      const dw=im.el.width*s, dh=im.el.height*s;
-      ctx.drawImage(im.el,x+(w-dw)/2,y+(ah-dh)/2,dw,dh);
+      const s=(c.fit==='cover'?Math.max:Math.min)(w/el.width,ah/el.height);
+      const dw=el.width*s, dh=el.height*s;
+      ctx.drawImage(el,x+(w-dw)/2,y+(ah-dh)/2,dw,dh);
     }
     ctx.restore();
   }
@@ -388,7 +416,9 @@ function render(){
   $('warn').style.display=l.error?'block':'none';
   $('warn').textContent=l.error||'';
   $('export').disabled=!!l.error;
-  $('fill').disabled=!!l.error;
+  $('fill').disabled=!!l.error||!!images.length;
+  $('quantity').disabled=!!images.length;
+  if(images.length)$('quantity').value=c.qty;
   $('sGrid').textContent=l.error?'-':`${l.cols}×${l.rows}`;
   $('sPer').textContent=l.error?'-':l.per;
   $('sPages').textContent=l.error?'-':l.pages;
@@ -400,7 +430,7 @@ function render(){
   cv.hidden=!!l.error;
   if(l.error)return;
   const maxW=Math.max(100,cv.parentElement.clientWidth-30);
-  const maxH=Math.max(240,innerHeight*(innerWidth>=900?.65:.5));
+  const maxH=innerWidth>=900?Math.max(240,innerHeight*.65):Math.max(140,innerHeight*.28);
   const s=Math.min(maxW/c.paperW,maxH/c.paperH), dpr=window.devicePixelRatio||1;
   cv.width=Math.round(c.paperW*s*dpr);cv.height=Math.round(c.paperH*s*dpr);
   cv.style.width=c.paperW*s+'px';cv.style.height=c.paperH*s+'px';
@@ -416,7 +446,7 @@ function render(){
     drawSticker(ctx,0,0,c.stickerW*10,c.stickerH*10,i,c,10);
     ctx.restore();
     ctx.lineWidth=c.border?.3:.15;
-    ctx.strokeStyle=c.border?'#111':'#cbd5e1';
+    ctx.strokeStyle=c.border?c.cut:'#cbd5e1';
     ctx.beginPath();roundPath(ctx,x,y,c.stickerW,c.stickerH,c.radius);ctx.stroke();
   }
   if(c.marks){
@@ -452,7 +482,7 @@ function loadImage(file){
       el.height=Math.max(1,Math.round(img.height*s));
       el.getContext('2d').drawImage(img,0,0,el.width,el.height);
       URL.revokeObjectURL(url);
-      res({name:file.name,el,thumb:el.toDataURL('image/png')});
+      res({name:file.name,qty:1,el,thumb:el.toDataURL('image/png')});
     };
     img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('gagal'))};
     img.src=url;
@@ -474,9 +504,10 @@ function listImages(){
     d.className='thumb';img.src=im.thumb;img.alt=im.name;
     b.textContent='×';b.setAttribute('aria-label','Hapus '+im.name);
     b.onclick=()=>{images.splice(i,1);listImages();render()};
-    d.append(img,b);list.append(d);
+    d.append(img,b);list.append(kartu(d,i));
   });
   $('clearImg').hidden=!images.length;
+  simpanGambar();
 }
 function fileName(){
   const d=new Date(), p=n=>String(n).padStart(2,'0');
@@ -517,12 +548,13 @@ async function exportPDF(){
           btn.textContent=`Halaman ${slot/l.per+1}/${l.pages}`;
           await new Promise(r=>setTimeout(r));
         }
+        if(c.nomor){doc.setFontSize(7);doc.text(`${slot/l.per+1}/${l.pages}`,c.paperW-3,c.paperH-3,{align:'right'})}
         if(c.marks){doc.setDrawColor(0);doc.setLineWidth(.2);cropMarks(c,l,(a,b,d,e)=>doc.line(a,b,d,e))}
       }
       if(i<0)continue;
       const [x,y]=pos(c,l,k);
-      const im=images.length?i%images.length:-1;
-      const lb=c.labels.length?i%c.labels.length:-1;
+      const im=images.length?c.seq[i]:-1;
+      const lb=c.labels.length?(images.length?c.seq[i]:i)%c.labels.length:-1;
       const alias=unik?`n${i}`:`s${im}_${lb}`;
       let data=cache.get(alias);
       if(!data){
@@ -534,6 +566,7 @@ async function exportPDF(){
       doc.addImage(data,'JPEG',x,y,c.stickerW,c.stickerH,alias,'FAST');
       if(c.border){
         doc.setDrawColor(0);doc.setLineWidth(.2);
+        doc.setDrawColor(c.cut);
         if(c.radius)doc.roundedRect(x,y,c.stickerW,c.stickerH,c.radius,c.radius);
         else doc.rect(x,y,c.stickerW,c.stickerH);
       }
@@ -600,7 +633,7 @@ function exportPNG(){
     ctx.save();ctx.translate(x,y);ctx.scale(.1,.1);
     drawSticker(ctx,0,0,c.stickerW*10,c.stickerH*10,i,c,10);
     ctx.restore();
-    if(c.border){ctx.lineWidth=.2;ctx.strokeStyle='#000';ctx.beginPath();roundPath(ctx,x,y,c.stickerW,c.stickerH,c.radius);ctx.stroke()}
+    if(c.border){ctx.lineWidth=.2;ctx.strokeStyle=c.cut;ctx.beginPath();roundPath(ctx,x,y,c.stickerW,c.stickerH,c.radius);ctx.stroke()}
   }
   if(c.marks){
     ctx.lineWidth=.2;ctx.strokeStyle='#000';ctx.beginPath();
@@ -684,6 +717,92 @@ $('copyDetail').onclick=async()=>{
   catch(e){toast('Gagal menyalin','err')}
 };
 
+function putar(m){
+  if(!m.r){
+    const k=document.createElement('canvas');k.width=m.el.height;k.height=m.el.width;
+    const x=k.getContext('2d');x.translate(k.width,0);x.rotate(Math.PI/2);x.drawImage(m.el,0,0);
+    m.r=k;
+  }
+  return m.r;
+}
+function kartu(d,i){
+  const w=document.createElement('div'), q=document.createElement('input'), m=document.createElement('button');
+  w.style.width='72px';
+  q.type='number';q.min=1;q.value=images[i].qty;q.setAttribute('aria-label','Jumlah');
+  q.oninput=()=>{images[i].qty=Math.max(1,parseInt(q.value,10)||1);changed();simpanGambar()};
+  m.textContent='◀';m.disabled=!i;m.style.width='100%';
+  m.onclick=()=>{[images[i-1],images[i]]=[images[i],images[i-1]];listImages();render()};
+  w.append(d,q,m);
+  return w;
+}
+function db(){
+  return new Promise((ok,no)=>{
+    const r=indexedDB.open('sticker',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('g');
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);
+  });
+}
+async function simpanGambar(){
+  try{
+    const d=await db();
+    d.transaction('g','readwrite').objectStore('g').put(images.map(m=>({name:m.name,qty:m.qty,thumb:m.thumb})),'list');
+  }catch(e){toast('Gambar gagal disimpan','err')}
+}
+async function muatGambar(){
+  try{
+    const d=await db();
+    const data=await new Promise((ok,no)=>{
+      const r=d.transaction('g').objectStore('g').get('list');
+      r.onsuccess=()=>ok(r.result||[]);r.onerror=()=>no(r.error);
+    });
+    for(const m of data){
+      const img=new Image();img.src=m.thumb;await img.decode();
+      const el=document.createElement('canvas');el.width=img.width;el.height=img.height;
+      el.getContext('2d').drawImage(img,0,0);
+      images.push({...m,el});
+    }
+    if(data.length){listImages();render()}
+  }catch(e){toast('Gambar tersimpan gagal dimuat','err')}
+}
+$('auto').onclick=()=>{
+  const c=getCfg();
+  let best=null;
+  for(const o of ['portrait','landscape'])for(const tukar of [false,true]){
+    const t={...c};
+    if(o!==$('orientation').value)[t.paperW,t.paperH]=[c.paperH,c.paperW];
+    if(tukar)[t.stickerW,t.stickerH]=[c.stickerH,c.stickerW];
+    const per=layout(t).per;
+    if(!best||per>best.per)best={per,o,t};
+  }
+  if(!best.per)return toast('Stiker tidak muat','err');
+  $('orientation').value=best.o;
+  $('stickerW').value=best.t.stickerW;$('stickerH').value=best.t.stickerH;
+  changed();toast(best.per+' stiker per halaman','ok');
+};
+$('genap').onclick=()=>{
+  const c=getCfg(), l=layout(c);
+  if(l.error)return;
+  const sisa=l.pages*l.per-l.skip-c.qty;
+  if(images.length){images[images.length-1].qty+=sisa;listImages()}
+  else $('quantity').value=c.qty+sisa;
+  changed();
+};
+$('backup').onclick=()=>{
+  const teks=JSON.stringify(presets()), nama='preset-stiker.json';
+  if(isNative())return saveNative(nama,btoa(unescape(encodeURIComponent(teks))));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([teks],{type:'application/json'}));
+  a.download=nama;a.click();
+};
+$('restoreBtn').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=async e=>{
+  try{
+    const data=JSON.parse(await e.target.files[0].text());
+    if(storePresets({...presets(),...data})){listPresets();toast('Preset dipulihkan','ok')}
+  }catch(err){toast('File preset tidak valid','err')}
+  e.target.value='';
+};
+muatGambar();
 restore();
 IDS.forEach(id=>{
   const e=$(id);
