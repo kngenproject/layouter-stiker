@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Generate sticker layouts otomatis: ukuran kertas custom, margin, image cycling, multi-halaman. Export PDF — jalan di mobile & desktop.">
+<meta name="theme-color" content="#2563eb">
+<meta property="og:title" content="Sticker Layout Generator">
+<meta property="og:description" content="Generate sticker layouts otomatis + export PDF. Mobile & desktop friendly.">
+<meta property="og:type" content="website">
+<title>Sticker Layout Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:#f1f5f9;color:#0f172a;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:1440px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr;gap:16px}
+  @media (min-width:1024px){
+    .app{grid-template-columns:440px 1fr;padding:24px;gap:24px;align-items:start}
+    .app-header{grid-column:1/-1}
+    .preview-panel{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}
+  }
+  .app-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:0 4px}
+  .app-header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-0.02em}
+  @media (min-width:768px){.app-header h1{font-size:26px}}
+  .badge{padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+  .badge.ok{background:#dcfce7;color:#166534}
+  .badge.warn{background:#fef3c7;color:#92400e}
+  .badge.err{background:#fee2e2;color:#991b1b}
+  .badge.info{background:#dbeafe;color:#1e40af}
+
+  .settings{display:flex;flex-direction:column;gap:16px}
+  .card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .card-title{font-size:13px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 12px 0}
+
+  label{display:block;margin-top:12px;font-weight:600;font-size:13px;color:#334155}
+  label:first-child{margin-top:0}
+  input,select,textarea{
+    padding:10px 12px;margin-top:4px;width:100%;border:1px solid #cbd5e1;
+    border-radius:8px;font-size:16px;font-family:inherit;background:#fff;
+    transition:border-color 0.15s,box-shadow 0.15s;
+  }
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,0.1)}
+  textarea{resize:vertical;min-height:70px;font-family:inherit}
+
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:120px}
+
+  button{
+    padding:12px 16px;font-size:15px;cursor:pointer;font-weight:600;
+    border:none;border-radius:8px;font-family:inherit;min-height:44px;
+    transition:opacity 0.15s,transform 0.05s;
+  }
+  button:active{transform:scale(0.98)}
+  button:disabled{opacity:0.6;cursor:wait}
+  .btn-primary{background:#2563eb;color:#fff}
+  .btn-primary:hover:not(:disabled){background:#1d4ed8}
+  .btn-success{background:#16a34a;color:#fff}
+  .btn-success:hover:not(:disabled){background:#15803d}
+  .btn-danger{background:#dc2626;color:#fff;padding:6px 12px;font-size:13px;min-height:32px}
+  .btn-danger:hover:not(:disabled){background:#b91c1c}
+
+  #status{margin-top:12px;padding:10px 12px;border-radius:8px;font-size:13px;display:none;font-weight:500}
+  #status.ok{background:#dcfce7;color:#166534;display:block}
+  #status.err{background:#fee2e2;color:#991b1b;display:block}
+  #status.info{background:#dbeafe;color:#1e40af;display:block}
+
+  #info{padding:12px;background:#fef3c7;border-radius:8px;line-height:1.6;font-size:14px;color:#78350f}
+  #info b{color:#451a03}
+
+  canvas{display:block;margin:12px auto;border:1px solid #e2e8f0;background:#fff;max-width:100%;border-radius:6px}
+
+  .chk{display:flex;align-items:center;gap:8px;margin-top:12px}
+  .chk input[type=checkbox]{width:20px;height:20px;margin:0;cursor:pointer;flex-shrink:0}
+  .chk label{margin:0;font-weight:500;cursor:pointer}
+
+  .image-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .image-item{position:relative;width:72px;height:72px;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#f8fafc;flex-shrink:0}
+  .image-item img{width:100%;height:100%;object-fit:cover}
+  .image-item .del{position:absolute;top:2px;right:2px;background:#dc2626;color:#fff;border:none;width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:13px;padding:0;margin:0;line-height:1;font-weight:700;min-height:0}
+  .image-item .idx{position:absolute;bottom:2px;left:2px;background:rgba(0,0,0,0.7);color:#fff;font-size:10px;padding:2px 5px;border-radius:3px;font-weight:600}
+  .hint{font-size:12px;color:#64748b;margin-top:8px;line-height:1.5}
+
+  input[type=file]{padding:10px;border:2px dashed #cbd5e1;border-radius:8px;background:#f8fafc;cursor:pointer;font-size:14px}
+  input[type=file]:hover{border-color:#2563eb;background:#eff6ff}
+
+  .actions-bar{display:flex;gap:10px;margin-top:4px}
+  .actions-bar button{flex:1}
+
+  @media (max-width:1023px){
+    body{padding-bottom:80px}
+    .actions-bar{
+      position:fixed;bottom:0;left:0;right:0;background:#fff;padding:12px 16px;
+      gap:10px;border-top:1px solid #e2e8f0;box-shadow:0 -2px 10px rgba(0,0,0,0.06);
+      z-index:100;margin:0;
+    }
+    .actions-bar button{min-height:44px;font-size:15px}
+  }
+
+  .preview-panel{display:flex;flex-direction:column;gap:0;background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  @media (max-width:1023px){.preview-panel{padding:12px}}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:0.01ms !important;transition-duration:0.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <h1>🏷️ Sticker Layout Generator</h1>
+    <div class="badge info" id="modeBadge">🔍 Memeriksa server...</div>
+  </header>
+
+  <div class="settings">
+    <div class="card">
+      <p class="card-title">1. Ukuran Kertas</p>
+      <label>Preset Kertas</label>
+      <select id="paperSize" onchange="updatePaper()">
+        <option value="A4">A4 — 210 × 297 mm</option>
+        <option value="A3">A3 — 297 × 420 mm</option>
+        <option value="A5">A5 — 148 × 210 mm</option>
+        <option value="Letter">Letter — 215.9 × 279.4 mm</option>
+        <option value="Legal">Legal — 215.9 × 355.6 mm</option>
+        <option value="F4">F4/Folio — 215.9 × 330.2 mm</option>
+        <option value="Custom">Custom</option>
+      </select>
+      <div class="row">
+        <div><label>Lebar Kertas (mm)</label><input type="number" id="paperW" value="210" step="0.1" min="1" onchange="maybeCustom();calculate()"></div>
+        <div><label>Tinggi Kertas (mm)</label><input type="number" id="paperH" value="297" step="0.1" min="1" onchange="maybeCustom();calculate()"></div>
+      </div>
+      <label>Orientasi</label>
+      <select id="orientation" onchange="calculate()">
+        <option value="portrait">Portrait</option>
+        <option value="landscape">Landscape</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <p class="card-title">2. Dimensi Stiker</p>
+      <div class="row">
+        <div><label>Lebar Stiker (mm)</label><input type="number" id="stickerW" value="50" step="0.1" min="1" onchange="calculate()"></div>
+        <div><label>Tinggi Stiker (mm)</label><input type="number" id="stickerH" value="30" step="0.1" min="1" onchange="calculate()"></div>
+      </div>
+      <div class="row">
+        <div><label>Jarak X (mm)</label><input type="number" id="gapX" value="2" step="0.1" min="0" onchange="calculate()"></div>
+        <div><label>Jarak Y (mm)</label><input type="number" id="gapY" value="2" step="0.1" min="0" onchange="calculate()"></div>
+      </div>
+      <div class="row">
+        <div><label>Margin Atas</label><input type="number" id="mTop" value="10" step="0.1" min="0" onchange="calculate()"></div>
+        <div><label>Margin Bawah</label><input type="number" id="mBottom" value="10" step="0.1" min="0" onchange="calculate()"></div>
+      </div>
+      <div class="row">
+        <div><label>Margin Kiri</label><input type="number" id="mLeft" value="10" step="0.1" min="0" onchange="calculate()"></div>
+        <div><label>Margin Kanan</label><input type="number" id="mRight" value="10" step="0.1" min="0" onchange="calculate()"></div>
+      </div>
+      <div class="chk"><input type="checkbox" id="center" onchange="calculate()"><label for="center">Center grid di halaman</label></div>
+      <div class="chk"><input type="checkbox" id="drawBorder" checked onchange="calculate()"><label for="drawBorder">Gambar garis border stiker</label></div>
+    </div>
+
+    <div class="card">
+      <p class="card-title">3. Gambar Stiker (opsional)</p>
+      <input type="file" id="imageInput" accept="image/*" multiple onchange="handleImageUpload(event)">
+      <div class="hint">💡 Upload PNG/JPG (bisa banyak). Gambar di-cycle otomatis sesuai urutan upload. Kosongkan jika ingin mode teks saja.</div>
+      <div id="imageList" class="image-list"></div>
+      <button class="btn-danger" id="btnClearImg" onclick="clearImages()" style="display:none;margin-top:12px">🗑️ Hapus Semua Gambar</button>
+
+      <div class="row" style="margin-top:12px">
+        <div>
+          <label>Mode Gambar</label>
+          <select id="fitMode" onchange="calculate()">
+            <option value="contain">Contain (fit)</option>
+            <option value="cover">Cover (crop)</option>
+            <option value="stretch">Stretch (penuh)</option>
+          </select>
+        </div>
+        <div>
+          <label>Posisi Teks</label>
+          <select id="textMode" onchange="calculate()">
+            <option value="none">Tanpa teks</option>
+            <option value="below" selected>Di bawah gambar</option>
+            <option value="overlay">Overlay di gambar</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="card-title">4. Teks & Output</p>
+      <label>Teks Stiker (pisah koma/enter)</label>
+      <textarea id="labels" rows="3" placeholder="Stiker 1, Stiker 2, Stiker 3" onchange="calculate()">Stiker 1, Stiker 2, Stiker 3, Stiker 4</textarea>
+      <label>Jumlah Stiker Total</label>
+      <input type="number" id="quantity" value="12" min="1" onchange="calculate()">
+      <label>Nama File PDF (kosong = auto timestamp)</label>
+      <input type="text" id="filename" placeholder="stickers-2026-12-31-14-23-05.pdf">
+    </div>
+
+    <div class="actions-bar">
+      <button class="btn-primary" onclick="doPreview()">👁️ Preview</button>
+      <button class="btn-success" id="btnExport" onclick="exportPDF()">📄 Export PDF</button>
+    </div>
+  </div>
+
+  <div class="preview-panel">
+    <div id="status"></div>
+    <div id="info"></div>
+    <canvas id="preview"></canvas>
+  </div>
+</div>
+
+<script>
+const paperSizes = {
+  A4:[210,297], A3:[297,420], A5:[148,210],
+  Letter:[215.9,279.4], Legal:[215.9,355.6], F4:[215.9,330.2]
+};
+let stickerImages = [];
+let serverAvailable = false;
+let serverDownloadDir = '/sdcard/Download';
+const imageRenderCache = new Map();
+
+async function pingServer(){
+  try{
+    const controller = new AbortController();
+    const t = setTimeout(()=>controller.abort(), 1500);
+    const r = await fetch('/ping', {signal:controller.signal, cache:'no-store'});
+    clearTimeout(t);
+    if(r.ok){
+      const j = await r.json();
+      if(j.ok){ serverAvailable = true; if(j.download_dir) serverDownloadDir = j.download_dir; }
+    }
+  }catch(e){ serverAvailable = false; }
+  updateModeBadge();
+}
+function updateModeBadge(){
+  const b = document.getElementById('modeBadge');
+  const btn = document.getElementById('btnExport');
+  if(serverAvailable){
+    b.textContent = `🟢 Server aktif — PDF → ${serverDownloadDir}`;
+    b.className = 'badge ok';
+    btn.textContent = '📄 Export PDF → ' + serverDownloadDir.split('/').pop();
+  } else {
+    b.textContent = '🟡 Mode browser — PDF diunduh manual';
+    b.className = 'badge warn';
+    btn.textContent = '📄 Export PDF (download)';
+  }
+}
+function updatePaper(){
+  const s = document.getElementById('paperSize').value;
+  if(s!=='Custom'){ const[w,h]=paperSizes[s];
+    document.getElementById('paperW').value=w;
+    document.getElementById('paperH').value=h; }
+  calculate();
+}
+function maybeCustom(){
+  const sel = document.getElementById('paperSize');
+  if(sel.value === 'Custom') return;
+  const [w,h] = paperSizes[sel.value] || [0,0];
+  const pw = parseFloat(document.getElementById('paperW').value);
+  const ph = parseFloat(document.getElementById('paperH').value);
+  if(pw !== w || ph !== h) sel.value = 'Custom';
+}
+function getCfg(){
+  let pw=parseFloat(document.getElementById('paperW').value);
+  let ph=parseFloat(document.getElementById('paperH').value);
+  if(document.getElementById('orientation').value==='landscape') [pw,ph]=[ph,pw];
+  const labels=document.getElementById('labels').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
+  return {
+    paperW:pw, paperH:ph,
+    stickerW:+document.getElementById('stickerW').value,
+    stickerH:+document.getElementById('stickerH').value,
+    gapX:+document.getElementById('gapX').value,
+    gapY:+document.getElementById('gapY').value,
+    mTop:+document.getElementById('mTop').value,
+    mBottom:+document.getElementById('mBottom').value,
+    mLeft:+document.getElementById('mLeft').value,
+    mRight:+document.getElementById('mRight').value,
+    center:document.getElementById('center').checked,
+    drawBorder:document.getElementById('drawBorder').checked,
+    fitMode:document.getElementById('fitMode').value,
+    textMode:document.getElementById('textMode').value,
+    labels:labels,
+    quantity:Math.max(1, parseInt(document.getElementById('quantity').value)||1)
+  };
+}
+function computeLayout(cfg){
+  if(cfg.stickerW<=0 || cfg.stickerH<=0 || cfg.paperW<=0 || cfg.paperH<=0)
+    return {cols:0,rows:0,perPage:0,startX:0,startY:0,gridW:0,gridH:0,invalid:true};
+  const availW=cfg.paperW-cfg.mLeft-cfg.mRight;
+  const availH=cfg.paperH-cfg.mTop-cfg.mBottom;
+  if(availW<=0 || availH<=0)
+    return {cols:0,rows:0,perPage:0,startX:0,startY:0,gridW:0,gridH:0,invalid:true};
+  const cols=Math.max(0,Math.floor((availW+cfg.gapX)/(cfg.stickerW+cfg.gapX)));
+  const rows=Math.max(0,Math.floor((availH+cfg.gapY)/(cfg.stickerH+cfg.gapY)));
+  const perPage=cols*rows;
+  const gridW=cols>0?cols*cfg.stickerW+(cols-1)*cfg.gapX:0;
+  const gridH=rows>0?rows*cfg.stickerH+(rows-1)*cfg.gapY:0;
+  let startX=cfg.mLeft, startY=cfg.mTop;
+  if(cfg.center){ startX=(cfg.paperW-gridW)/2; startY=(cfg.paperH-gridH)/2; }
+  return {cols,rows,perPage,startX,startY,gridW,gridH};
+}
+function showStatus(msg, type){
+  const el=document.getElementById('status');
+  el.textContent=msg; el.className=type;
+  if(type==='err'||type==='ok') setTimeout(()=>{ el.className=''; el.textContent=''; }, 8000);
+}
+function fileToImage(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>resolve({name:file.name,dataURL:reader.result,width:img.naturalWidth,height:img.naturalHeight,img:img});
+      img.onerror=()=>reject(new Error('Gagal baca gambar'));
+      img.src=reader.result;
+    };
+    reader.onerror=()=>reject(new Error('Gagal baca file'));
+    reader.readAsDataURL(file);
+  });
+}
+async function handleImageUpload(evt){
+  const files=Array.from(evt.target.files);
+  for(const file of files){
+    try{ const obj=await fileToImage(file); stickerImages.push(obj); }
+    catch(e){ console.error('Skip', file.name, e); }
+  }
+  evt.target.value='';
+  imageRenderCache.clear();
+  renderImageList();
+  calculate();
+}
+function renderImageList(){
+  const list=document.getElementById('imageList');
+  list.innerHTML='';
+  stickerImages.forEach((im,i)=>{
+    const div=document.createElement('div');
+    div.className='image-item';
+    div.innerHTML=`<img src="${im.dataURL}" alt="${im.name}" loading="lazy">
+      <button class="del" onclick="removeImage(${i})" title="Hapus">×</button>
+      <span class="idx">${i+1}</span>`;
+    list.appendChild(div);
+  });
+  document.getElementById('btnClearImg').style.display = stickerImages.length>0?'inline-block':'none';
+}
+function removeImage(i){
+  stickerImages.splice(i,1);
+  imageRenderCache.clear();
+  renderImageList();
+  calculate();
+}
+function clearImages(){
+  if(!confirm('Hapus semua gambar stiker?')) return;
+  stickerImages=[]; imageRenderCache.clear();
+  renderImageList(); calculate();
+}
+function getStickerDataURL(imgIdx, wMm, hMm, fitMode, label, textMode){
+  const key=`${imgIdx}|${wMm}|${hMm}|${fitMode}|${label}|${textMode}`;
+  if(imageRenderCache.has(key)) return imageRenderCache.get(key);
+  const dpi=200, pxPerMm=dpi/25.4;
+  const cw=Math.max(1,Math.round(wMm*pxPerMm));
+  const ch=Math.max(1,Math.round(hMm*pxPerMm));
+  const canvas=document.createElement('canvas');
+  canvas.width=cw; canvas.height=ch;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,cw,ch);
+  const imgObj = imgIdx>=0 ? stickerImages[imgIdx] : null;
+  const hasText = label && textMode!=='none';
+  let imgAreaH=ch, textY=ch;
+  if(hasText && textMode==='below'){ const textH=Math.min(Math.round(ch*0.25),60); imgAreaH=ch-textH; textY=imgAreaH; }
+  if(imgObj){
+    const iw=imgObj.width, ih=imgObj.height;
+    const aw=cw, ah=imgAreaH;
+    ctx.save(); ctx.beginPath(); ctx.rect(0,0,aw,ah); ctx.clip();
+    if(fitMode==='stretch'){ ctx.drawImage(imgObj.img,0,0,aw,ah); }
+    else{
+      const scale = fitMode==='cover' ? Math.max(aw/iw,ah/ih) : Math.min(aw/iw,ah/ih);
+      const dw=iw*scale, dh=ih*scale;
+      ctx.drawImage(imgObj.img,(aw-dw)/2,(ah-dh)/2,dw,dh);
+    }
+    ctx.restore();
+  }
+  if(hasText){
+    const fs=Math.max(12,Math.round(ch*0.14));
+    ctx.font=`bold ${fs}px system-ui,-apple-system,sans-serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    if(textMode==='below'){ ctx.fillStyle='#111'; ctx.fillText(label, cw/2, textY+(ch-textY)/2); }
+    else if(textMode==='overlay'){
+      const metrics=ctx.measureText(label), tw=metrics.width, th=fs+12, pad=8;
+      const y=imgAreaH-th/2-pad;
+      ctx.fillStyle='rgba(255,255,255,0.9)';
+      ctx.fillRect((cw-tw)/2-pad, y-th/2, tw+pad*2, th);
+      ctx.fillStyle='#111'; ctx.fillText(label, cw/2, y);
+    }
+  }
+  const dataURL=canvas.toDataURL('image/jpeg',0.92);
+  imageRenderCache.set(key, dataURL);
+  return dataURL;
+}
+function calculate(){
+  const cfg=getCfg();
+  const lay=computeLayout(cfg);
+  const pages = lay.perPage>0 ? Math.ceil(cfg.quantity/lay.perPage) : 0;
+  const imgInfo = stickerImages.length>0 ? `<br>Gambar: <b>${stickerImages.length} buah</b> (di-cycle)` : `<br>Mode: <b>teks saja</b>`;
+  if(lay.invalid){
+    document.getElementById('info').innerHTML=`<b style="color:#991b1b">⚠️ Input tidak valid</b><br>Pastikan semua dimensi &gt; 0 dan area (kertas − margin) &gt; 0.`;
+  } else {
+    document.getElementById('info').innerHTML=
+      `<b>📊 Hasil Perhitungan:</b><br>
+       Grid: <b>${lay.cols} kolom × ${lay.rows} baris</b><br>
+       Stiker per halaman: <b>${lay.perPage} buah</b><br>
+       Total halaman: <b>${pages}</b> (untuk ${cfg.quantity} stiker)<br>
+       Area grid: ${lay.gridW.toFixed(1)} × ${lay.gridH.toFixed(1)} mm${imgInfo}`;
+  }
+  drawPreview(cfg, lay);
+  return {cfg, lay};
+}
+function drawPreview(cfg, lay){
+  const cv=document.getElementById('preview');
+  const ctx=cv.getContext('2d');
+  if(cfg.paperW<=0 || cfg.paperH<=0) return;
+  const isDesktop = window.innerWidth>=1024;
+  const container = cv.parentElement;
+  const maxW = isDesktop ? Math.min(900, container.clientWidth-32) : (window.innerWidth - 56);
+  const maxH = isDesktop ? Math.min(700, window.innerHeight-120) : Math.min(500, window.innerHeight-300);
+  const scale = Math.min(maxW/cfg.paperW, maxH/cfg.paperH);
+  cv.width=cfg.paperW*scale; cv.height=cfg.paperH*scale;
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle='#ddd'; ctx.setLineDash([4,4]);
+  ctx.strokeRect(cfg.mLeft*scale, cfg.mTop*scale, (cfg.paperW-cfg.mLeft-cfg.mRight)*scale, (cfg.paperH-cfg.mTop-cfg.mBottom)*scale);
+  ctx.setLineDash([]);
+  let idx=0;
+  for(let r=0; r<lay.rows; r++){
+    for(let c=0; c<lay.cols; c++){
+      const x=lay.startX+c*(cfg.stickerW+cfg.gapX);
+      const y=lay.startY+r*(cfg.stickerH+cfg.gapY);
+      const sx=x*scale, sy=y*scale, sw=cfg.stickerW*scale, sh=cfg.stickerH*scale;
+      ctx.fillStyle='#eff6ff'; ctx.fillRect(sx,sy,sw,sh);
+      if(stickerImages.length>0){
+        const imgObj=stickerImages[idx%stickerImages.length];
+        const hasTextBelow = cfg.labels.length>0 && cfg.textMode==='below';
+        const ah = hasTextBelow ? sh*0.75 : sh;
+        const iw=imgObj.width, ih=imgObj.height;
+        ctx.save(); ctx.beginPath(); ctx.rect(sx,sy,sw,ah); ctx.clip();
+        if(cfg.fitMode==='stretch'){ ctx.drawImage(imgObj.img,sx,sy,sw,ah); }
+        else{
+          const sc = cfg.fitMode==='cover' ? Math.max(sw/iw,ah/ih) : Math.min(sw/iw,ah/ih);
+          const dw=iw*sc, dh=ih*sc;
+          ctx.drawImage(imgObj.img, sx+(sw-dw)/2, sy+(ah-dh)/2, dw, dh);
+        }
+        ctx.restore();
+      }
+      ctx.strokeStyle='#333'; ctx.lineWidth=0.5;
+      ctx.strokeRect(sx,sy,sw,sh);
+      const lbl = cfg.labels.length ? cfg.labels[idx%cfg.labels.length] : '';
+      const showText = lbl && (stickerImages.length===0 || cfg.textMode!=='none');
+      if(showText){
+        const fs=Math.min(sh*0.15,12);
+        ctx.font=`bold ${fs}px system-ui`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        if(stickerImages.length===0){ ctx.fillStyle='#111'; ctx.fillText(lbl, sx+sw/2, sy+sh/2); }
+        else if(cfg.textMode==='below'){ ctx.fillStyle='#111'; ctx.fillText(lbl, sx+sw/2, sy+sh*0.875); }
+        else if(cfg.textMode==='overlay'){
+          const metrics=ctx.measureText(lbl), tw=metrics.width, th=fs+6, pad=3;
+          const y=sh-th/2-pad;
+          ctx.fillStyle='rgba(255,255,255,0.9)';
+          ctx.fillRect(sx+sw/2-tw/2-pad, sy+y-th/2, tw+pad*2, th);
+          ctx.fillStyle='#111'; ctx.fillText(lbl, sx+sw/2, sy+y);
+        }
+      }
+      idx++;
+    }
+  }
+}
+function doPreview(){
+  calculate();
+  if(window.innerWidth<1024){
+    document.getElementById('preview').scrollIntoView({behavior:'smooth', block:'center'});
+  }
+}
+async function exportPDF(){
+  const btn=document.getElementById('btnExport');
+  const {cfg,lay}=calculate();
+  if(lay.invalid){ alert('❌ Input tidak valid! Periksa ukuran & margin.'); return; }
+  if(lay.perPage===0){ alert('❌ Stiker tidak muat! Periksa ukuran & margin.'); return; }
+  const origText = btn.textContent;
+  btn.disabled=true; btn.textContent='⏳ Generating...';
+  showStatus('🔄 Membuat PDF...', 'info');
+  try{
+    const {jsPDF}=window.jspdf;
+    const isLand = cfg.paperW > cfg.paperH;
+    const pdfOrient = isLand ? 'landscape' : 'portrait';
+    const doc=new jsPDF({unit:'mm', format:[cfg.paperW, cfg.paperH], orientation:pdfOrient});
+    let idx=0, page=0;
+    while(idx<cfg.quantity){
+      if(page>0) doc.addPage([cfg.paperW, cfg.paperH], pdfOrient);
+      for(let r=0; r<lay.rows && idx<cfg.quantity; r++){
+        for(let c=0; c<lay.cols && idx<cfg.quantity; c++){
+          const x=lay.startX+c*(cfg.stickerW+cfg.gapX);
+          const y=lay.startY+r*(cfg.stickerH+cfg.gapY);
+          if(cfg.drawBorder){ doc.setDrawColor(0); doc.setLineWidth(0.2); doc.rect(x,y,cfg.stickerW,cfg.stickerH); }
+          const lblIdx = cfg.labels.length ? (idx % cfg.labels.length) : -1;
+          const imgIdx = stickerImages.length>0 ? (idx % stickerImages.length) : -1;
+          const lbl = lblIdx>=0 ? cfg.labels[lblIdx] : '';
+          if(imgIdx>=0){
+            const dataURL=getStickerDataURL(imgIdx, cfg.stickerW, cfg.stickerH, cfg.fitMode, lbl, cfg.textMode);
+            const alias=`st_${imgIdx}_${lblIdx}_${cfg.fitMode}_${cfg.textMode}`;
+            doc.addImage(dataURL, 'JPEG', x, y, cfg.stickerW, cfg.stickerH, alias);
+          } else if(lbl){
+            const fs=Math.min(cfg.stickerH*0.3, 12);
+            doc.setFontSize(fs);
+            doc.text(lbl, x+cfg.stickerW/2, y+cfg.stickerH/2, {align:'center', baseline:'middle'});
+          }
+          idx++;
+        }
+      }
+      page++;
+    }
+    let filename = document.getElementById('filename').value.trim();
+    if(!filename) filename = `stickers-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.pdf`;
+    if(!filename.toLowerCase().endsWith('.pdf')) filename += '.pdf';
+
+    if(serverAvailable){
+      try{
+        const blob=doc.output('blob');
+        const b64=await new Promise((res,rej)=>{
+          const r=new FileReader();
+          r.onload=()=>res(r.result.split(',')[1]);
+          r.onerror=rej;
+          r.readAsDataURL(blob);
+        });
+        showStatus('📤 Mengirim ke server...', 'info');
+        const resp=await fetch('/save', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({filename, pdf:b64})
+        });
+        if(resp.ok){
+          const j=await resp.json();
+          if(j.ok){
+            showStatus(`✅ Tersimpan: ${j.path} (${j.size.toFixed(1)} KB)`, 'ok');
+            return;
+          }
+        }
+        throw new Error('Server gagal menyimpan');
+      }catch(e){
+        console.warn('Server save failed, fallback:', e);
+        showStatus('⚠️ Server gagal — fallback ke download browser.', 'err');
+        doc.save(filename);
+        return;
+      }
+    } else {
+      doc.save(filename);
+      showStatus(`📥 ${filename} diunduh via browser`, 'ok');
+    }
+  }catch(e){
+    showStatus('❌ Error: '+e.message, 'err');
+    console.error(e);
+  }finally{
+    btn.disabled=false; btn.textContent=origText;
+  }
+}
+let resizeTimer;
+window.addEventListener('resize', ()=>{ clearTimeout(resizeTimer); resizeTimer=setTimeout(calculate, 200); });
+pingServer().then(()=>calculate());
+</script>
+</body>
+</html>
